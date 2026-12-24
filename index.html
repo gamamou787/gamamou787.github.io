@@ -43,6 +43,22 @@ table.list th{font-size:12px;color:#5b6675}
 .lines .blk{border-bottom:1px dashed var(--line);margin-bottom:8px}
 .lines .ln2{display:grid;grid-template-columns:1.4fr 1fr;gap:6px;margin:0 0 8px}
 .lines .ln2 input{font-size:13px;padding:6px 8px;background:#f8fafc}
+.lines .ln3{display:grid;grid-template-columns:1fr 1.4fr;gap:6px;margin:0 0 8px;align-items:center}
+.lines .ln3 input{font-size:13px;padding:6px 8px;background:#fffbea;border-color:#ecd98a}
+.lm{font-size:12.5px;color:#4a5668}.lm.neg{color:#b42318;font-weight:600}.lm.pos{color:#1a7f37;font-weight:600}
+.profit{background:#f1faf3;border:1px solid #b9e0c1;border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14px}
+.profit.neg{background:#fdf0ef;border-color:#f0b8b3}
+.profit b{font-size:18px}.profit .small{display:block;margin-top:2px}
+.pk{position:fixed;inset:0;background:rgba(20,30,45,.5);z-index:900;display:flex;align-items:flex-end;justify-content:center}
+.pk>div{background:#fff;width:100%;max-width:560px;max-height:88vh;border-radius:14px 14px 0 0;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.pk{align-items:center}.pk>div{border-radius:14px}}
+.pk .chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0;flex:none}
+.pk .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.pk .chip.on{background:var(--blue);color:var(--on,#fff);border-color:var(--blue)}
+.pk .plist{overflow:auto;flex:1;margin:4px 0 10px}
+.pk .pi{display:flex;align-items:center;gap:8px;padding:10px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.pk .pi:active{background:var(--tint3,#f3f7fb)}.pk .pi .n{flex:1;min-width:0}.pk .pi .n small{display:block;color:#6b7686}
+.pk .pi .q{background:var(--blue);color:var(--on,#fff);border-radius:999px;min-width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
 .sn{font-size:11px;font-style:normal;color:#333;margin-top:2px}
 .lines .hd{font-size:11px;color:#5b6675}
 .x{background:none;border:0;color:#b3261e;font-size:18px;cursor:pointer}
@@ -189,9 +205,11 @@ table.list th{font-size:12px;color:#5b6675}
    </div>
    <div class="card lines">
     <h2>Articles</h2>
+    <p class="small" style="margin:0 0 8px">Le champ <b style="background:#fffbea;padding:0 4px">jaune</b> sous chaque article est votre <b>prix d'achat</b> : privé, jamais imprimé ni envoyé au client.</p>
     <div class="ln hd"><span>Désignation</span><span>Qté</span><span>Prix unitaire</span><span></span></div>
     <div id="lines"></div>
-    <div class="btns"><button class="btn sec" id="addLine">+ Ajouter une ligne</button></div>
+    <div class="btns"><button class="btn" id="addCat">📦 Ajouter depuis le catalogue</button><button class="btn sec" id="addLine">+ Ligne libre</button></div>
+    <div id="profitBox" class="profit noprint hidden"></div>
     <div class="row" style="margin-top:10px">
       <div><label>Remise (%)</label><input id="dDisc" type="number" min="0" max="100" step="any"></div>
       <div><label>TVA (%)</label><input id="dTva" type="number" min="0" step="any"></div>
@@ -265,13 +283,19 @@ table.list th{font-size:12px;color:#5b6675}
 <!-- PRODUITS -->
 <section id="viewProducts" class="card hidden">
   <h2>Catalogue produits</h2>
+  <p class="small" style="margin-top:0">Enregistrez vos produits avec leur <b>prix d'achat</b> (privé, jamais imprimé) et leur prix de vente : la marge se calcule seule, et un produit s'ajoute à une facture en un clic.</p>
   <div class="row">
     <div style="grid-column:span 2"><label>Désignation</label><input id="np_name" placeholder="Ex : Laptop HP 15 — 8Go/256Go"></div>
-    <div><label>Prix unitaire</label><input id="np_price" type="number" min="0" step="any"></div>
     <div><label>Catégorie</label>
       <select id="np_cat"><option>Informatique</option><option>Électronique</option><option>Électroménager</option><option>Accessoires</option><option>Autre</option></select></div>
   </div>
-  <div class="btns"><button class="btn" id="addProd">Ajouter au catalogue</button></div>
+  <div class="row" style="margin-top:6px">
+    <div><label>Prix d'achat</label><input id="np_cost" type="number" min="0" step="any"></div>
+    <div><label>Marge sur l'achat (%)</label><input id="np_pct" type="number" min="0" step="any" placeholder="ex : 15"></div>
+    <div><label>Prix de vente</label><input id="np_price" type="number" min="0" step="any"></div>
+  </div>
+  <p class="lm" id="np_margin" style="margin:6px 0 0"></p>
+  <div class="btns"><button class="btn" id="addProd">Ajouter au catalogue</button><button class="btn sec hidden" id="cancelProd">Annuler</button></div>
   <div style="overflow:auto;margin-top:10px"><table class="list" id="prodTable"></table></div>
 </section>
 
@@ -473,6 +497,68 @@ function totals(d){
 function paidAmt(d){return (d.payments||[]).reduce((a,p)=>a+(+p.amount||0),0)}
 function payState(d){const t=totals(d);return t.total>0&&t.rest<=0.5?"paid":t.paid>0?"partial":"unpaid"}
 
+
+/* ---------- bénéfices ---------- */
+const hasCost=l=>l.cost!==""&&l.cost!=null&&!isNaN(+l.cost);
+function profitOf(d){
+  const k=1-(+d.disc||0)/100;let rev=0,cost=0,miss=0,loss=0;
+  d.lines.forEach(l=>{const q=+l.qty||0,pr=+l.price||0;if(!(l.desc||"").trim()&&!pr)return;
+    if(!hasCost(l)){miss++;return}
+    rev+=q*pr*k;cost+=q*(+l.cost);if(pr*k<+l.cost)loss++});
+  return {rev,cost,profit:rev-cost,miss,loss,pct:rev?(rev-cost)/rev*100:0};
+}
+const pct1=x=>(Math.round(x*10)/10).toString().replace(".",",")+" %";
+function profitUi(){
+  const box=$("#profitBox");if(!box||!cur)return;
+  cur.lines.forEach((l,i)=>{const el=$("#lm"+i);if(!el)return;
+    if(!hasCost(l)||!(+l.price)){el.textContent="";el.className="lm";return}
+    const k=1-(+cur.disc||0)/100,u=(+l.price)*k-(+l.cost),q=+l.qty||0;
+    el.className="lm "+(u<0?"neg":"pos");
+    el.textContent=db.hideProfit?"":(u<0?"⚠ Vendu à perte : ":"Bénéfice : ")+money(u*q)+" ("+pct1(u/((+l.price)*k)*100)+")";
+  });
+  if(cur.type==="BL"||!cur.lines.some(l=>(l.desc||"").trim()||+l.price)){box.classList.add("hidden");return}
+  const r=profitOf(cur);box.classList.remove("hidden");
+  if(db.hideProfit){box.className="profit noprint";box.innerHTML='🙈 Bénéfices masqués. <a href="#" id="pfShow">Afficher</a>';$("#pfShow").onclick=e=>{e.preventDefault();db.hideProfit=false;save();refresh()};return}
+  box.className="profit noprint"+(r.profit<0?" neg":"");
+  box.innerHTML=`💰 Bénéfice sur cette vente : <b>${money(r.profit)}</b> (${pct1(r.pct)} des ventes)<span class="small">Vente ${money(r.rev)} − achat ${money(r.cost)}${+cur.disc?" · remise déduite":""}. Non imprimé sur le document. <a href="#" id="pfHide">Masquer</a></span>`+
+   (r.miss?`<span class="small">⚠ ${r.miss} ligne(s) sans prix d'achat : non comptée(s).</span>`:"")+(r.loss?`<span class="small" style="color:#b42318">⚠ ${r.loss} ligne(s) vendue(s) sous le prix d'achat.</span>`:"");
+  $("#pfHide").onclick=e=>{e.preventDefault();db.hideProfit=true;save();refresh()};
+}
+
+/* ---------- ajout rapide depuis le catalogue ---------- */
+function openPicker(){
+  if(!db.products.length){if(confirm("Votre catalogue est vide. Ouvrir le catalogue pour ajouter vos produits ?")){show("Products")}return}
+  const cats=[...new Set(db.products.map(p=>p.cat||"Autre"))];
+  const freq={};db.docs.forEach(d=>(d.type==="FAC"||d.type==="PRO")&&d.lines.forEach(l=>{const k=(l.desc||"").trim();if(k)freq[k]=(freq[k]||0)+1}));
+  const fav=db.products.filter(p=>freq[p.name]).sort((a,b)=>freq[b.name]-freq[a.name]).slice(0,8).map(p=>p.id);
+  let cat=fav.length?"★":"";const ov=document.createElement("div");ov.className="pk noprint";
+  ov.innerHTML=`<div><h2 style="margin:0 0 8px">Ajouter depuis le catalogue</h2><input id="pkQ" placeholder="Rechercher un produit…" autocomplete="off"><div class="chips" id="pkC"></div><div class="plist" id="pkL"></div><div class="btns"><button class="btn" id="pkOk">Terminé</button><button class="btn sec" id="pkNew">+ Nouveau produit</button></div></div>`;
+  document.body.appendChild(ov);
+  const qtyOf=id=>{const l=cur.lines.find(l=>l.pid===id);return l?+l.qty||0:0};
+  const draw=()=>{
+    $("#pkC",ov).innerHTML=[...(fav.length?[["★","★ Fréquents"]]:[]),["","Tous"],...cats.map(c=>[c,c])].map(([v,t])=>`<span class="chip${cat===v?" on":""}" data-c="${esc(v)}">${esc(t)}</span>`).join("");
+    const q=$("#pkQ",ov).value.trim().toLowerCase();
+    let list=db.products.filter(p=>(!q||p.name.toLowerCase().includes(q)));
+    if(!q){if(cat==="★")list=fav.map(id=>db.products.find(p=>p.id===id));else if(cat)list=list.filter(p=>(p.cat||"Autre")===cat)}
+    $("#pkL",ov).innerHTML=list.map(p=>{const n=qtyOf(p.id);return `<div class="pi" data-id="${p.id}"><div class="n">${esc(p.name)}<small>${esc(p.cat||"")}</small></div><b>${money(p.price)}</b>${n?`<span class="q">×${n}</span>`:'<span class="q" style="background:#e8edf3;color:#1c2430">+</span>'}</div>`}).join("")||'<p class="small">Aucun produit.</p>';
+  };
+  const $$q=(s,r)=>r.querySelector(s);
+  ov.addEventListener("click",e=>{
+    const c=e.target.closest(".chip");if(c){cat=c.dataset.c;draw();return}
+    const pi=e.target.closest(".pi");if(pi){
+      const pr=db.products.find(p=>p.id===pi.dataset.id);if(!pr)return;
+      const ex=cur.lines.find(l=>l.pid===pr.id);
+      if(ex)ex.qty=(+ex.qty||0)+1;
+      else{const nl={...blankLine(),desc:pr.name,price:pr.price,cost:pr.cost!=null?pr.cost:"",pid:pr.id};
+        if(cur.lines.length===1&&!(cur.lines[0].desc||"").trim()&&!(+cur.lines[0].price))cur.lines[0]=nl;else cur.lines.push(nl)}
+      renderLines();refresh();draw();return}
+    if(e.target.id==="pkOk"||e.target===ov){ov.remove();return}
+    if(e.target.id==="pkNew"){ov.remove();show("Products");setTimeout(()=>$("#np_name").focus(),50)}
+  });
+  $("#pkQ",ov).addEventListener("input",draw);
+  draw();
+}
+
 /* ---------- garantie ---------- */
 function warrantyBlock(d){
   if(d.type==="DEV"||!d.warranty||!String(d.warranty).trim())return "";
@@ -572,7 +658,7 @@ function show(v){
 $$("header.top button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="Editor")newDoc(); else show(b.dataset.v) });
 
 /* ---------- éditeur ---------- */
-const blankLine=()=>({desc:"",qty:1,price:"",serial:"",warranty:""});
+const blankLine=()=>({desc:"",qty:1,price:"",cost:"",serial:"",warranty:""});
 let cur=null;
 function nextNumber(type){
   const y=new Date().getFullYear(), k=type+y;
@@ -597,7 +683,7 @@ function openEditor(){
 }
 function fit(){const w=document.querySelector(".preview-wrap");if(!w||!w.clientWidth)return;document.documentElement.style.setProperty("--z",Math.min(1,(w.clientWidth-24)/794).toFixed(3))}
 addEventListener("resize",fit);
-function refresh(){fit();themeVars($("#sheet"));$("#sheet").innerHTML=renderSheet(cur);renderPay()}
+function refresh(){fit();themeVars($("#sheet"));$("#sheet").innerHTML=renderSheet(cur);renderPay();profitUi()}
 const WAR=["7 jours","15 jours","1 mois","3 mois","6 mois","1 an","2 ans"];
 (()=>{const s=$("#dWar");[["","Aucune garantie"],...WAR.map(x=>[x,x]),["__other","Autre durée…"]].forEach(([v,t])=>{const o=document.createElement("option");o.value=v;o.textContent=t;s.appendChild(o)})})();
 function warUi(){
@@ -617,19 +703,21 @@ function renderLines(){
     <input type="number" min="0" step="any" data-i="${i}" data-f="qty" value="${esc(l.qty)}">
     <input type="number" min="0" step="any" data-i="${i}" data-f="price" value="${esc(l.price)}" placeholder="0">
     <button class="x" data-del="${i}" title="Supprimer">×</button></div>
-    <div class="ln2"><input data-i="${i}" data-f="serial" value="${esc(l.serial)}" placeholder="N° de série (facultatif)"><input data-i="${i}" data-f="warranty" value="${esc(l.warranty)}" placeholder="Garantie (si différente)"></div></div>`).join("")+
+    <div class="ln2"><input data-i="${i}" data-f="serial" value="${esc(l.serial)}" placeholder="N° de série (facultatif)"><input data-i="${i}" data-f="warranty" value="${esc(l.warranty)}" placeholder="Garantie (si différente)"></div>
+    <div class="ln3"><input type="number" min="0" step="any" data-i="${i}" data-f="cost" value="${esc(l.cost)}" placeholder="Prix d'achat (privé)"><span class="lm" id="lm${i}"></span></div></div>`).join("")+
     `<datalist id="plist">${db.products.map(p=>`<option value="${esc(p.name)}">${money(p.price)}</option>`).join("")}</datalist>`;
 }
 $("#lines").addEventListener("input",e=>{
   const t=e.target,i=+t.dataset.i,f=t.dataset.f; if(f==null)return;
   cur.lines[i][f]=t.value;
-  if(f==="desc"){const p=db.products.find(p=>p.name===t.value); if(p&&!+cur.lines[i].price){cur.lines[i].price=p.price;renderLines();$("#lines").querySelector(`[data-i="${i}"][data-f="qty"]`).focus()}}
+  if(f==="desc"){const p=db.products.find(p=>p.name===t.value); if(p&&!+cur.lines[i].price){cur.lines[i].price=p.price;if(p.cost!=null&&p.cost!=="")cur.lines[i].cost=p.cost;renderLines();$("#lines").querySelector(`[data-i="${i}"][data-f="qty"]`).focus()}}
   refresh();
 });
 $("#lines").addEventListener("click",e=>{
   if(e.target.dataset.del!=null){cur.lines.splice(+e.target.dataset.del,1);if(!cur.lines.length)cur.lines.push(blankLine());renderLines();refresh()}
 });
 $("#addLine").onclick=()=>{cur.lines.push(blankLine());renderLines();refresh()};
+$("#addCat").onclick=openPicker;
 const bind=(id,fn)=>$(id).addEventListener("input",()=>{fn();refresh()});
 bind("#dType",()=>{const old=cur.type;cur.type=$("#dType").value;if($("#dNum").value===cur.number){cur.number=nextNumber(cur.type);$("#dNum").value=cur.number}});
 bind("#dNum",()=>cur.number=$("#dNum").value); bind("#dDate",()=>cur.date=$("#dDate").value); bind("#dObj",()=>cur.object=$("#dObj").value);
@@ -818,29 +906,31 @@ function renderReports(){
   sel.innerHTML=years.map(y=>`<option>${y}</option>`).join("");
   sel.value=years.includes(prev)?prev:cy;
   const y=sel.value, inYear=fac.filter(d=>d.date.startsWith(y));
-  const m=Array.from({length:12},()=>({n:0,total:0,paid:0}));
-  inYear.forEach(d=>{const i=+d.date.slice(5,7)-1,t=totals(d).total;m[i].n++;m[i].total+=t;m[i].paid+=Math.min(paidAmt(d),t)});
-  const S=m.reduce((a,x)=>({n:a.n+x.n,total:a.total+x.total,paid:a.paid+x.paid}),{n:0,total:0,paid:0});
-  $("#rKpi").innerHTML=[["Factures",S.n],["Total facturé",money(S.total)],["Encaissé",money(S.paid)],["Reste à encaisser",money(S.total-S.paid)]]
+  const m=Array.from({length:12},()=>({n:0,total:0,paid:0,pf:0,rev:0,miss:0}));
+  inYear.forEach(d=>{const i=+d.date.slice(5,7)-1,t=totals(d).total,pr=profitOf(d);m[i].n++;m[i].total+=t;m[i].paid+=Math.min(paidAmt(d),t);m[i].pf+=pr.profit;m[i].rev+=pr.rev;m[i].miss+=pr.miss});
+  const S=m.reduce((a,x)=>({n:a.n+x.n,total:a.total+x.total,paid:a.paid+x.paid,pf:a.pf+x.pf,rev:a.rev+x.rev,miss:a.miss+x.miss}),{n:0,total:0,paid:0,pf:0,rev:0,miss:0});
+  const hp=!db.hideProfit;
+  $("#rKpi").innerHTML=[["Factures",S.n],["Total facturé",money(S.total)],["Encaissé",money(S.paid)],["Reste à encaisser",money(S.total-S.paid)]].concat(hp?[["Bénéfice sur ventes",money(S.pf)],["Marge (% des ventes)",S.rev?pct1(S.pf/S.rev*100):"—"]]:[])
     .map(k=>`<div class="kpi"><span class="small">${k[0]}</span><b>${k[1]}</b></div>`).join("");
   const max=Math.max(1,...m.map(x=>x.total));
   $("#rChart").innerHTML=`<div class="bars">${m.map((x,i)=>`<div class="c" title="${MOIS[i]} : ${money(x.total)}"><div class="b" style="height:${Math.round(x.total/max*100)}%"><i style="height:${x.total?Math.round(x.paid/x.total*100):0}%"></i></div><small>${MOIS[i].slice(0,3)}</small></div>`).join("")}</div>
    <div class="leg"><s></s>Facturé<s class="d"></s>Encaissé</div>`;
-  rRows=m.map((x,i)=>[MOIS[i],x.n,x.total,x.paid,x.total-x.paid]);
-  $("#rTable").innerHTML=`<tr><th>Mois</th><th style="text-align:right">Factures</th><th style="text-align:right">Facturé</th><th style="text-align:right">Encaissé</th><th style="text-align:right">Reste</th></tr>`+
-   rRows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td><td style="text-align:right">${money(r[2])}</td><td style="text-align:right">${money(r[3])}</td><td style="text-align:right">${money(r[4])}</td></tr>`).join("")+
-   `<tr style="font-weight:bold"><td>Total ${y}</td><td style="text-align:right">${S.n}</td><td style="text-align:right">${money(S.total)}</td><td style="text-align:right">${money(S.paid)}</td><td style="text-align:right">${money(S.total-S.paid)}</td></tr>`;
+  rRows=m.map((x,i)=>[MOIS[i],x.n,x.total,x.paid,x.total-x.paid,Math.round(x.pf)]);
+  $("#rTable").innerHTML=`<tr><th>Mois</th><th style="text-align:right">Factures</th><th style="text-align:right">Facturé</th><th style="text-align:right">Encaissé</th><th style="text-align:right">Reste</th>${hp?`<th style="text-align:right">Bénéfice</th>`:""}</tr>`+
+   rRows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${r[1]}</td><td style="text-align:right">${money(r[2])}</td><td style="text-align:right">${money(r[3])}</td><td style="text-align:right">${money(r[4])}</td>${hp?`<td style="text-align:right" class="${r[5]<0?"lm neg":""}">${money(r[5])}</td>`:""}</tr>`).join("")+
+   `<tr style="font-weight:bold"><td>Total ${y}</td><td style="text-align:right">${S.n}</td><td style="text-align:right">${money(S.total)}</td><td style="text-align:right">${money(S.paid)}</td><td style="text-align:right">${money(S.total-S.paid)}</td>${hp?`<td style="text-align:right">${money(S.pf)}</td>`:""}</tr>`+(hp&&S.miss?`<tr><td colspan="7" class="small">⚠ ${S.miss} ligne(s) vendue(s) sans prix d'achat : leur bénéfice n'est pas compté.</td></tr>`:"")+`<tr><td colspan="7" class="small">${hp?'Bénéfice = ventes facturées (remises déduites, hors TVA) moins prix d\'achat. <a href="#" id="rHide">Masquer les bénéfices</a>':'🙈 Bénéfices masqués. <a href="#" id="rShow">Afficher</a>'}</td></tr>`;
+  const hb=$("#rHide")||$("#rShow");if(hb)hb.onclick=e=>{e.preventDefault();db.hideProfit=!db.hideProfit;save();renderReports()};
   const mo=$("#rMonth").value, agg={};
   inYear.filter(d=>mo===""||+d.date.slice(5,7)-1===+mo).forEach(d=>d.lines.forEach(l=>{
     const k=(l.desc||"").trim().toLowerCase(); if(!k)return;
-    const a=agg[k]||(agg[k]={name:l.desc.trim(),qty:0,amt:0}); a.qty+=+l.qty||0; a.amt+=(+l.qty||0)*(+l.price||0)}));
+    const a=agg[k]||(agg[k]={name:l.desc.trim(),qty:0,amt:0,pf:0,hc:false}); a.qty+=+l.qty||0; a.amt+=(+l.qty||0)*(+l.price||0);if(hasCost(l)){a.hc=true;a.pf+=(+l.qty||0)*((+l.price||0)*(1-(+d.disc||0)/100)-(+l.cost))}}));
   const top=Object.values(agg).sort((a,b)=>b.amt-a.amt).slice(0,10);
-  $("#rTop").innerHTML=`<tr><th>Produit</th><th style="text-align:right">Quantité</th><th style="text-align:right">Montant (avant remise)</th></tr>`+
-   (top.map(t=>`<tr><td>${esc(t.name)}</td><td style="text-align:right">${t.qty}</td><td style="text-align:right">${money(t.amt)}</td></tr>`).join("")||`<tr><td colspan="3" class="small">Aucune vente sur cette période.</td></tr>`);
+  $("#rTop").innerHTML=`<tr><th>Produit</th><th style="text-align:right">Quantité</th><th style="text-align:right">Montant (avant remise)</th>${hp?`<th style="text-align:right">Bénéfice</th>`:""}</tr>`+
+   (top.map(t=>`<tr><td>${esc(t.name)}</td><td style="text-align:right">${t.qty}</td><td style="text-align:right">${money(t.amt)}</td>${hp?`<td style="text-align:right" class="${t.pf<0?"lm neg":""}">${t.hc?money(t.pf):"—"}</td>`:""}</tr>`).join("")||`<tr><td colspan="4" class="small">Aucune vente sur cette période.</td></tr>`);
 }
 $("#rCsv").onclick=()=>{
   const y=$("#rYear").value,q=v=>'"'+String(v).replace(/"/g,'""')+'"';
-  const csv="\ufeff"+["Mois;Factures;Facturé;Encaissé;Reste"].concat(rRows.map(r=>r.map(q).join(";"))).join("\n");
+  const csv="\ufeff"+["Mois;Factures;Facturé;Encaissé;Reste"+(db.hideProfit?"":";Bénéfice")].concat(rRows.map(r=>(db.hideProfit?r.slice(0,5):r).map(q).join(";"))).join("\n");
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="ventes-"+y+".csv";a.click();
 };
 
@@ -858,15 +948,33 @@ $("#clientTable").addEventListener("click",e=>{const x=e.target.dataset.x;if(x&&
 
 /* ---------- produits ---------- */
 function renderProducts(){
-  $("#prodTable").innerHTML=`<tr><th>Désignation</th><th>Catégorie</th><th style="text-align:right">Prix</th><th></th></tr>`+
-   (db.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td style="text-align:right">${money(p.price)}</td><td><button class="btn red" data-x="${p.id}">🗑</button></td></tr>`).join("")||`<tr><td colspan="4" class="small">Catalogue vide : ajoutez vos produits habituels pour les retrouver en un clic dans les factures.</td></tr>`);
+  $("#prodTable").innerHTML=`<tr><th>Désignation</th><th>Catégorie</th><th style="text-align:right">Achat</th><th style="text-align:right">Vente</th><th style="text-align:right">Marge</th><th></th></tr>`+
+   (db.products.map(p=>{const hc=p.cost!==""&&p.cost!=null&&!isNaN(+p.cost),m=hc?(+p.price)-(+p.cost):null;
+     return `<tr><td>${esc(p.name)}</td><td>${esc(p.cat)}</td><td style="text-align:right">${hc?money(p.cost):"—"}</td><td style="text-align:right">${money(p.price)}</td><td style="text-align:right" class="${m==null?"":m<0?"lm neg":"lm pos"}">${m==null?"—":money(m)+" ("+(+p.cost?pct1(m/(+p.cost)*100):"—")+" sur l'achat)"}</td><td style="white-space:nowrap"><button class="btn sec" data-e="${p.id}">✏</button> <button class="btn red" data-x="${p.id}">🗑</button></td></tr>`}).join("")||`<tr><td colspan="6" class="small">Catalogue vide : ajoutez vos produits habituels pour les retrouver en un clic dans les factures.</td></tr>`);
 }
+let editProdId=null;
+function marginUi(){
+  const c=$("#np_cost").value,pr=+$("#np_price").value,el=$("#np_margin");
+  if(c===""||!pr){el.textContent="";el.className="lm";return}
+  const m=pr-(+c);el.className="lm "+(m<0?"neg":"pos");
+  el.textContent=(m<0?"⚠ Vente à perte : ":"Marge : ")+money(m)+" ("+pct1(m/pr*100)+" du prix de vente · "+(+c?pct1(m/(+c)*100):"—")+" sur l'achat)";
+}
+$("#np_pct").addEventListener("input",()=>{const c=+$("#np_cost").value,g=$("#np_pct").value;if(!c||g==="")return;$("#np_price").value=Math.round(c*(1+(+g)/100)/1000)*1000;marginUi()});
+$("#np_cost").addEventListener("input",()=>{const c=+$("#np_cost").value,g=$("#np_pct").value;if(c&&g!==""){$("#np_price").value=Math.round(c*(1+(+g)/100)/1000)*1000}marginUi()});
+$("#np_price").addEventListener("input",()=>{$("#np_pct").value="";marginUi()});
+function resetProdForm(){editProdId=null;["#np_name","#np_cost","#np_pct","#np_price"].forEach(s=>$(s).value="");$("#addProd").textContent="Ajouter au catalogue";$("#cancelProd").classList.add("hidden");marginUi()}
+$("#cancelProd").onclick=resetProdForm;
 $("#addProd").onclick=()=>{
   const name=$("#np_name").value.trim(); if(!name)return alert("Saisissez une désignation.");
-  db.products.push({id:uid(),name,price:+$("#np_price").value||0,cat:$("#np_cat").value});save();
-  $("#np_name").value="";$("#np_price").value="";renderProducts();
+  const o={name,price:+$("#np_price").value||0,cost:$("#np_cost").value===""?"":+$("#np_cost").value,cat:$("#np_cat").value};
+  if(editProdId){const q=db.products.find(x=>x.id===editProdId);if(q)Object.assign(q,o)}else db.products.push({id:uid(),...o});
+  save();resetProdForm();renderProducts();toast("Produit enregistré ✓");
 };
-$("#prodTable").addEventListener("click",e=>{const x=e.target.dataset.x;if(x){db.products=db.products.filter(p=>p.id!==x);save();renderProducts()}});
+$("#prodTable").addEventListener("click",e=>{
+  const x=e.target.dataset.x,ed=e.target.dataset.e;
+  if(x){if(confirm("Supprimer ce produit du catalogue ?")){db.products=db.products.filter(p=>p.id!==x);save();renderProducts()}}
+  if(ed){const q=db.products.find(p=>p.id===ed);if(!q)return;editProdId=q.id;$("#np_name").value=q.name;$("#np_cat").value=q.cat;$("#np_cost").value=q.cost??"";$("#np_price").value=q.price;$("#np_pct").value="";$("#addProd").textContent="Enregistrer les modifications";$("#cancelProd").classList.remove("hidden");marginUi();scrollTo(0,0)}
+});
 
 /* ---------- paramètres ---------- */
 const SF={name:"#s_name",addr:"#s_addr",tel:"#s_tel",mail:"#s_mail",web:"#s_web",rccm:"#s_rccm",nif:"#s_nif",rib:"#s_rib",slogan:"#s_slogan",thanks:"#s_thanks",cur:"#s_cur",tva:"#s_tva",warranty:"#s_warr",warrantyText:"#s_wtext",warrantyExcl:"#s_wexcl",cc:"#s_cc",sigL:"#s_sigL",sigR:"#s_sigR",color:"#s_color"};
