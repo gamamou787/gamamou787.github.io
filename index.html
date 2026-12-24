@@ -2,18 +2,21 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Guinée Facture</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#1f5a91">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Guinée Facture">
 <style>
 :root{--blue:#2e75b6;--blue-d:#1f5a91;--grey:#d9d9d9;--bg:#f3f5f8;--ink:#1c2430;--line:#d5dbe3}
 *{box-sizing:border-box}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header.top{background:var(--blue-d);color:var(--hon,#fff);display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 14px;position:sticky;top:0;z-index:5}
+header.top{background:var(--blue-d);color:var(--hon,#fff);display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 14px;padding-top:calc(8px + env(safe-area-inset-top));padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));position:sticky;top:0;z-index:5}
+header.top nav{display:contents}header.top nav i{display:none}header.top .offline{margin-left:auto}
 header.top h1{font-size:17px;margin:0 14px 0 0}
 header.top button{background:transparent;border:0;color:var(--hon-soft,#dbe9f7);padding:8px 12px;border-radius:6px;font-size:14px;cursor:pointer}
 header.top button.on,header.top button:hover{background:var(--hov,rgba(255,255,255,.18));color:var(--hon,#fff)}
@@ -44,7 +47,17 @@ table.list th{font-size:12px;color:#5b6675}
 .lines .hd{font-size:11px;color:#5b6675}
 .x{background:none;border:0;color:#b3261e;font-size:18px;cursor:pointer}
 .grid2>*{min-width:0}
-@media(max-width:700px){header.top{flex-wrap:nowrap;overflow-x:auto;gap:2px;padding:6px 8px}header.top h1{font-size:15px;margin:0 8px 0 0;white-space:nowrap}header.top button{white-space:nowrap;padding:8px 9px;font-size:13px}}
+@media(max-width:700px){
+  header.top{flex-wrap:nowrap;padding-top:calc(10px + env(safe-area-inset-top));padding-bottom:10px}
+  header.top h1{font-size:16px;margin:0;white-space:nowrap}
+  header.top nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--blue-d);padding:4px max(4px,env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));gap:0;box-shadow:0 -2px 10px rgba(0,0,0,.18)}
+  header.top nav button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 1px;font-size:10px;line-height:1.15;border-radius:8px;white-space:nowrap}
+  header.top nav button i{display:block;font-style:normal;font-size:19px;line-height:1}
+  header.top nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  main{padding-bottom:calc(86px + env(safe-area-inset-bottom))!important}
+  #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+@media(display-mode:standalone){body{-webkit-user-select:none;user-select:none}input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}}
 @media(max-width:600px){#rTable{font-size:12px}#rTable th,#rTable td{padding:6px 3px}}
 .preview-wrap{overflow:auto;background:#cfd6df;padding:12px;border-radius:10px}
 .hidden{display:none!important}
@@ -122,13 +135,15 @@ table.list th{font-size:12px;color:#5b6675}
 <body>
 <header class="top noprint">
   <h1>🧾 Guinée Facture</h1><span id="offPill" class="offline hidden">Hors ligne</span>
-  <button data-v="Docs" class="on">Documents</button>
-  <button data-v="Dues" id="navDues">À encaisser</button>
-  <button data-v="Editor">+ Nouveau</button>
-  <button data-v="Reports">Rapports</button>
-  <button data-v="Clients">Clients</button>
-  <button data-v="Products">Produits</button>
-  <button data-v="Settings">Paramètres</button>
+  <nav id="tabs">
+  <button data-v="Docs" class="on"><i>📄</i><span>Factures</span></button>
+  <button data-v="Dues" id="navDues"><i>💰</i><span>Encaisser</span></button>
+  <button data-v="Editor"><i>➕</i><span>Nouveau</span></button>
+  <button data-v="Reports"><i>📊</i><span>Rapports</span></button>
+  <button data-v="Clients"><i>👥</i><span>Clients</span></button>
+  <button data-v="Products"><i>📦</i><span>Produits</span></button>
+  <button data-v="Settings"><i>⚙️</i><span>Réglages</span></button>
+  </nav>
 </header>
 <main>
 
@@ -136,6 +151,7 @@ table.list th{font-size:12px;color:#5b6675}
 <section id="viewDocs" class="card">
   <h2>Mes documents</h2>
   <div id="bkBanner" class="warnbox hidden"></div>
+  <div id="instBanner" class="warnbox hidden" style="background:#e8f1fb;border-color:#b6d0ee"></div>
   <div class="row" style="margin-bottom:10px">
     <div><input id="q" placeholder="Rechercher (n°, client, objet)…"></div>
     <div><select id="fType"><option value="">Tous les types</option></select></div>
@@ -344,6 +360,11 @@ table.list th{font-size:12px;color:#5b6675}
    <p class="small" id="autoSaved">✓ Les modifications sont enregistrées automatiquement.</p>
   </div>
  <div class="card">
+  <h2>Application</h2>
+  <p class="small" id="instState" style="margin-top:0"></p>
+  <div class="btns"><button class="btn" id="instBtn">📲 Installer l'application</button></div>
+ </div>
+ <div class="card">
   <h2>Sécurité</h2>
   <p class="small" style="margin-top:0">Un code PIN verrouille l'application à l'ouverture (et après 2 minutes d'absence). Il empêche un curieux de voir vos ventes ; il ne remplace pas la sauvegarde.</p>
   <p class="small" id="pinState"></p>
@@ -546,7 +567,7 @@ function show(v){
   VIEW=v;["Docs","Editor","Dues","Reports","Clients","Products","Settings"].forEach(x=>$("#view"+x).classList.toggle("hidden",x!==v));
   $$("header.top button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   if(v==="Docs")renderDocs(); if(v==="Dues")renderDues(); if(v==="Reports")renderReports(); if(v==="Clients")renderClients(); if(v==="Products")renderProducts(); if(v==="Settings")fillSettings();
-  scrollTo(0,0);
+  installUi();scrollTo(0,0);
 }
 $$("header.top button").forEach(b=>b.onclick=()=>{ if(b.dataset.v==="Editor")newDoc(); else show(b.dataset.v) });
 
@@ -596,7 +617,7 @@ function renderLines(){
     <input type="number" min="0" step="any" data-i="${i}" data-f="qty" value="${esc(l.qty)}">
     <input type="number" min="0" step="any" data-i="${i}" data-f="price" value="${esc(l.price)}" placeholder="0">
     <button class="x" data-del="${i}" title="Supprimer">×</button></div>
-    <div class="ln2"><input data-i="${i}" data-f="serial" value="${esc(l.serial)}" placeholder="N° de série (facultatif)"><input data-i="${i}" data-f="warranty" value="${esc(l.warranty)}" placeholder="Garantie de cet article (si différente)"></div></div>`).join("")+
+    <div class="ln2"><input data-i="${i}" data-f="serial" value="${esc(l.serial)}" placeholder="N° de série (facultatif)"><input data-i="${i}" data-f="warranty" value="${esc(l.warranty)}" placeholder="Garantie (si différente)"></div></div>`).join("")+
     `<datalist id="plist">${db.products.map(p=>`<option value="${esc(p.name)}">${money(p.price)}</option>`).join("")}</datalist>`;
 }
 $("#lines").addEventListener("input",e=>{
@@ -766,7 +787,7 @@ function dueList(){
   return db.docs.filter(d=>d.type==="FAC"&&totals(d).total>0&&payState(d)!=="paid")
    .map(d=>({d,t:totals(d),age:Math.max(0,Math.floor((Date.now()-new Date(d.date).getTime())/864e5))})).sort((a,b)=>b.age-a.age);
 }
-function updateBadge(){const n=dueList().length;$("#navDues").textContent=n?`À encaisser (${n})`:"À encaisser"}
+function updateBadge(){const n=dueList().length;$("#navDues span").textContent=n?`Encaisser (${n})`:"Encaisser"}
 function renderDues(){
   const L=dueList(),tot=L.reduce((a,x)=>a+x.t.rest,0);
   $("#dKpi").innerHTML=[["À encaisser",money(tot)],["Factures en attente",L.length],["Plus ancienne",L.length?L[0].age+" jour(s)":"—"]].map(k=>`<div class="kpi"><span class="small">${k[0]}</span><b>${k[1]}</b></div>`).join("");
@@ -1017,6 +1038,39 @@ $("#pinRemove").onclick=()=>{if(confirm("Supprimer le code PIN ?")){delete db.pi
 /* ---------- hors ligne ---------- */
 function offl(){$("#offPill").classList.toggle("hidden",navigator.onLine)}
 addEventListener("online",offl);addEventListener("offline",offl);offl();
+
+/* ---------- installation PWA ---------- */
+let deferredInstall=null;
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const iosSteps='Touchez le bouton <b>Partager</b> (le carré avec une flèche ↑, en bas ou en haut de Safari), puis <b>« Sur l\'écran d\'accueil »</b>, puis <b>Ajouter</b>.';
+const iosWarn=()=>db.docs.length?' <b>Important :</b> vos factures actuelles ne seront pas visibles dans l\'application installée. Faites d\'abord « Sauvegarder maintenant », puis importez le fichier dans l\'application (Paramètres → Importer).':'';
+async function doInstall(){
+  if(deferredInstall){deferredInstall.prompt();try{const r=await deferredInstall.userChoice;if(r.outcome==="accepted")toast("Installation en cours…")}catch(e){}deferredInstall=null;installUi();return}
+  if(isIOS)alert("Pour installer sur iPhone / iPad :\n\n1. Ouvrez ce lien dans Safari.\n2. Touchez Partager (carré avec flèche).\n3. « Sur l'écran d'accueil ».\n4. Ajouter.");
+  else alert("Pour installer : ouvrez le menu du navigateur (⋮ ou ⋯), puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».");
+}
+function installUi(){
+  const el=$("#instBanner"),st=$("#instState"),bt=$("#instBtn");if(!el||!st||!bt)return;
+  const done=isStandalone();
+  st.innerHTML=done?"✓ L'application est installée sur cet appareil : elle s'ouvre en plein écran et fonctionne sans internet.":
+    deferredInstall?"Installez Guinée Facture sur l'écran d'accueil : elle s'ouvre en plein écran, comme une vraie application, et fonctionne sans internet.":
+    isIOS?"<b>Installer sur iPhone / iPad :</b> "+iosSteps+iosWarn():"Installez l'application depuis le menu du navigateur (⋮ ou ⋯), « Installer l'application » ou « Ajouter à l'écran d'accueil ».";
+  bt.classList.toggle("hidden",done||(isIOS&&!deferredInstall));
+  const dis=db.installDismiss&&Date.now()-db.installDismiss<14*864e5;
+  if(done||dis||!(deferredInstall||isIOS)||VIEW!=="Docs"){el.classList.add("hidden");return}
+  el.innerHTML=deferredInstall?'📲 <b>Installez l\'application</b> sur votre écran d\'accueil : plein écran, accès rapide, fonctionne sans internet.<div class="btns"><button class="btn" id="instGo">Installer</button><button class="btn sec" id="instNo">Plus tard</button></div>':
+    '📲 <b>Installez l\'application sur votre iPhone.</b> '+iosSteps+iosWarn()+'<div class="btns"><button class="btn sec" id="instNo">Compris</button></div>';
+  el.classList.remove("hidden");
+  const go=$("#instGo");if(go)go.onclick=doInstall;
+  $("#instNo").onclick=()=>{db.installDismiss=Date.now();save();installUi()};
+}
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;installUi()});
+addEventListener("appinstalled",()=>{deferredInstall=null;installUi();toast("Application installée ✓",5000)});
+matchMedia("(display-mode: standalone)").addEventListener&&matchMedia("(display-mode: standalone)").addEventListener("change",installUi);
+$("#instBtn").onclick=doInstall;
+installUi();
+
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 applyTheme();
